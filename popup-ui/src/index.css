@@ -1,9 +1,54 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #24213f;
-  background: #eeedf5;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+/* ========== Themes ========== */
+.popup {
+  /* default */
+  --bg: #eeeff6;
+  --surface: #dedeed33;
+  --text: #232443;
+  --text-muted: #797bb9;
+  --pill: #dedeed;
+  --btn: #bcbddc;
+  --btn-hover: #9b9cca;
+  --icon: #353664;
+  --menu: #fafafd;
+  --menu-hover: #eeeff6;
 }
-* { box-sizing: border-box; }
-body { margin: 0; }
+
+.popup.dark {
+  --bg: #121221;
+  --surface: #232443;
+  --text: #eeeff6;
+  --text-muted: #9b9cca;
+  --pill: #353664;
+  --btn: #464886;
+  --btn-hover: #585ba7;
+  --icon: #dedeed;
+  --menu: #232443;
+  --menu-hover: #353664;
+}
+
+/* ========== GLOBAL ========== */
+body {
+  margin: 0;
+}
+
+.popup {
+  display: flow-root;
+  width: 400px;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Roboto", sans-serif;
+  animation: pop-in 0.22s ease;
+}
+
+@keyframes pop-in { /* we choose name */
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
