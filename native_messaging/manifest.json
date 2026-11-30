@@ -4,6 +4,7 @@
   "path": "..\\dist\\native_host.exe",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://fgfhfdfhjnmhpkakabgeonffcjjhoeki/"
+    "chrome-extension://fgfhfdfhjnmhpkakabgeonffcjjhoeki/",
+    "chrome-extension://bfjaiejbblcgflenabaebmfmdnaoinkb/"
   ]
 }

@@ -1,0 +1,76 @@
+import type { Anime, LiveStatus } from "./types";
+
+const LOCAL_URL = "http://127.0.0.1:5001";
+
+let localToken: string | null = null;
+
+export async function loadStatus(): Promise<LiveStatus> {
+  const resp = await localFetch("/status");
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(data?.error || `${resp.status} ${resp.statusText}`);
+  }
+  const status: LiveStatus = await resp.json();
+  return status;
+}
+
+export async function loadAnimeList(): Promise<Anime[] | null> {
+  const animeResp = await localFetch("/mal/me/animelist");
+  if (!animeResp.ok) {
+    const errorData: { error?: string } | null = await animeResp.json().catch(() => null);
+    throw new Error(errorData?.error || `${animeResp.status} ${animeResp.statusText}`);
+  }
+
+  const animeData: Anime[] | null = await animeResp.json();
+  return animeData;
+}
+
+export async function clearAutoProgressError() {
+  try {
+    const resp = await localFetch("/autoprogress/error/clear", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (resp.status !== 204) {
+      throw new Error(`${resp.status} ${resp.statusText}`);
+    }
+  } catch (error: unknown) {
+    console.error("Couldn't clear the stored error: ", error);
+  }
+}
+
+export async function localFetch(
+  path: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  if (localToken === null) {
+    localToken = await getLocalToken();
+  }
+
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${localToken}`);
+  options.headers = headers;
+
+  return fetch(`${LOCAL_URL}${path}`, options).catch(() => {
+    throw new Error(
+      "Couldn't reach the AniPresence app. Make sure it's running.",
+    );
+  });
+}
+
+async function getLocalToken(): Promise<string> {
+  const response = await chrome.runtime.sendNativeMessage(
+    "anipresence_native_host",
+    { action: "get_token" },
+  );
+  if (response?.error) {
+    throw new Error(response.error);
+  }
+
+  if (typeof response?.token !== "string" || !response.token) {
+    throw new Error("The AniPresence helper did not return a token.");
+  }
+
+  return response.token;
+}
