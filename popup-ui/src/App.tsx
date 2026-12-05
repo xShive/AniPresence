@@ -4,6 +4,9 @@ import NowWatching from "./components/NowWatching";
 import TopBar from "./components/TopBar";
 import { loadStatus, clearAutoProgressError, loadAnimeList } from "./localApi";
 import ErrorDialog from "./components/ErrorDialog";
+import PosterGrid from "./components/PosterGrid";
+import StatusFilter from "./components/StatusFilter";
+import ModeSwitch from "./components/ModeSwitch";
 
 import type { Anime, LiveStatus } from "./types";
 
@@ -24,6 +27,8 @@ function App() {
   const [status, setStatus] = useState(idleStatus);
   const [statusError, setStatusError] = useState("");
   const [fullAnimeList, setFullAnimeList] = useState<Anime[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState("watching");
+  const [isManga, setIsManga] = useState(false);
 
   useEffect(() => {
     async function loadTheme() {
@@ -55,7 +60,9 @@ function App() {
   }
 
   async function showCachedAnimeList() {
-    const cached = await chrome.storage.local.get<{ animeList?: Anime[] | null }>("animeList");
+    const cached = await chrome.storage.local.get<{
+      animeList?: Anime[] | null;
+    }>("animeList");
     if (cached.animeList) {
       setFullAnimeList(cached.animeList);
     }
@@ -87,10 +94,28 @@ function App() {
     }
   }
 
+  function toggleMode() {
+    setIsManga(!isManga);
+  }
+
   return (
     <main className={isDark ? "popup dark" : "popup"}>
       <TopBar onToggleTheme={toggleTheme} isDark={isDark} />
       <NowWatching status={status} fullAnimeList={fullAnimeList} />
+      <section className="panel">
+        <div className="controls">
+          <StatusFilter
+            selectedStatus={selectedStatus}
+            onSelectStatus={setSelectedStatus}
+          />
+          <ModeSwitch isManga={isManga} onToggleMode={toggleMode} />
+        </div>
+
+        <PosterGrid
+          fullAnimeList={fullAnimeList}
+          selectedStatus={selectedStatus}
+        />
+      </section>
       {statusError && (
         <ErrorDialog message={statusError} onClose={() => setStatusError("")} />
       )}

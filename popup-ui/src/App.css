@@ -70,65 +70,85 @@
 }
 
 @keyframes modal-fade {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modal-fadeout {
-    from { opacity: 1; }
-    to   { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .modal-overlay {
-    position: fixed;
-    inset: 0;                              /* cover the whole popup */
-    background: rgba(18, 18, 33, 0.45);    /* the dim */
-    backdrop-filter: blur(4px);            /* the blur */
+  position: fixed;
+  inset: 0; /* cover the whole popup */
+  background: rgba(18, 18, 33, 0.45); /* the dim */
+  backdrop-filter: blur(4px); /* the blur */
 
-    display: flex;                         /* these 3 lines center the card */
-    align-items: center;
-    justify-content: center;
-    z-index: 100;                          /* float above everything else */
-    animation: modal-fade 0.15s ease;
+  display: flex; /* these 3 lines center the card */
+  align-items: center;
+  justify-content: center;
+  z-index: 100; /* float above everything else */
+  animation: modal-fade 0.15s ease;
 }
 
 .modal-card {
-    background: var(--bg);
-    border-radius: 14px;
-    padding: 16px;
-    width: 85%;
-    max-height: 85%;
-    overflow-y: auto;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    animation: modal-rise 0.15s ease;
-    scrollbar-gutter: stable;
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 16px;
+  width: 85%;
+  max-height: 85%;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: modal-rise 0.15s ease;
+  scrollbar-gutter: stable;
 }
 
 @keyframes modal-rise {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes modal-risedown {
-    from { opacity: 1; transform: translateY(0); }
-    to   { opacity: 0; transform: translateY(12px); }
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 .update-btn {
-    border: none;
-    background: var(--btn);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 900;
-    padding: 6px 12px;
-    border-radius: 25px;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
+  border: none;
+  background: var(--btn);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .update-btn:hover {
-    background: var(--btn-hover);
+  background: var(--btn-hover);
 }
 
 /* ========== DC STRIP ========== */
@@ -172,8 +192,8 @@
 }
 
 .strip-status {
-  background-color: #59D97F;
-  color: #F0F1F7;
+  background-color: #59d97f;
+  color: #f0f1f7;
   font-weight: 900;
   font-size: 12px;
   border-radius: 25px;
@@ -182,29 +202,188 @@
 }
 
 .strip-meta {
-    display: flex;
-    gap: 5px;
+  display: flex;
+  gap: 5px;
 }
 
 .strip-pill {
-    min-width: 38px;
-    height: 17px;
-    padding: 0 7px;
-    box-sizing: border-box;
-    background-color: var(--pill);
-    border-radius: 25px;
-    font-size: 9px;
-    font-weight: 900;
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
+  min-width: 38px;
+  height: 17px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  background-color: var(--pill);
+  border-radius: 25px;
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
 }
 
 .strip-pill .material-symbols-outlined {
-    font-size: 11px;
-    color: #F5C518;
-    font-variation-settings: 'FILL' 1;
-    margin-top: 1px;
+  font-size: 11px;
+  color: #f5c518;
+  font-variation-settings: "FILL" 1;
+  margin-top: 1px;
+}
+
+.grid {
+  display: grid; /* turn box into */
+  grid-template-columns: repeat(4, 1fr); /* 4 cols*/
+  gap: 10px;
+  margin-top: 10px;
+  align-content: start; /* keep rows packed at the top, dont stretch them apart */
+  min-height: 330px;
+  max-height: 330px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.poster {
+  position: relative; /* anchor for the overlay (same trick as .status-wrap) */
+  aspect-ratio: 3/4;
+  border-radius: 8px;
+  overflow: hidden; /* clips the zoom + overlay to the rounded corners */
+  cursor: pointer;
+}
+
+.poster-img {
+  width: 100%; /* fill the wrapper */
+  height: 100%;
+  object-fit: cover; /* crop to fill without stretching */
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.poster-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 8px 8px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.poster:hover .poster-overlay {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.poster:hover .poster-img {
+  transform: scale(1.08);
+}
+
+.poster-title {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.poster-meta {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-top: 3px;
+}
+
+.status-wrap {
+  position: relative; /* anchor point for menu */
+}
+
+.status-menu {
+  /* pattern: position: relative wrapper with position: absolute child */
+  position: absolute; /* float instead of pushing grid down */
+  top: 100%; /* start below button */
+  left: 0;
+  margin: 6px 0 0;
+  padding: 4px;
+  list-style: none; /* get rid of bullet points */
+  background: var(--menu);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(35, 36, 67, 0.18);
+  z-index: 10;
+  min-width: 100px;
+
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s ease;
+}
+
+.status-menu.open {
+  /* status menu inside element */
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.status-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--text);
+  padding: 0;
+  transition: opacity 0.15s ease;
+}
+
+.status-select:hover {
+  opacity: 0.67;
+}
+
+.status-select .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.status-menu li {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.status-menu li:hover {
+  background-color: var(--menu-hover);
+  font-weight: 900;
+}
+
+.panel {
+  background-color: var(--surface);
+  border-radius: 12px;
+  padding: 11px;
+  margin: 0 14px;
+  box-shadow: 0 3px 10px rgba(35, 36, 67, 0.08);
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between; /* status to the left, mode to the right */
+  align-items: center;
 }
