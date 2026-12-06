@@ -387,3 +387,32 @@
   justify-content: space-between; /* status to the left, mode to the right */
   align-items: center;
 }
+
+.mode-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;               /* gap between icon and word */
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--text);
+    padding: 0;
+    transition: opacity 0.15s ease;
+}
+
+.mode-switch:hover {
+    opacity: 0.67;
+}
+
+.mode-switch .material-symbols-outlined {
+    font-size: 16px;
+    color: var(--text-muted);
+    transition: transform 0.2s ease;
+}
+
+.mode-switch.manga .material-symbols-outlined {
+    transform: rotate(180deg);
+}

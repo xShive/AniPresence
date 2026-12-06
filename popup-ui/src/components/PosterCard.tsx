@@ -1,6 +1,6 @@
-import type { Anime } from "../types";
+import type { BaseMedia } from "../types";
 
-export default function PosterCard(props: { item: Anime }) {
+export default function PosterCard(props: { item: BaseMedia }) {
   const item = props.item;
 
   return (

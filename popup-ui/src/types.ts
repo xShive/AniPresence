@@ -26,6 +26,13 @@ export interface Anime extends BaseMedia {
   } | null;
 }
 
+export interface Manga extends BaseMedia {
+  num_volumes: number | null;
+  num_chapters: number | null;
+  volumes_read: number | null;
+  chapters_read: number | null;
+}
+
 export interface LiveStatus {
   is_watching: boolean;
   is_paused: boolean;
@@ -37,4 +44,15 @@ export interface LiveStatus {
   ghost_mode: boolean;
   auto_progress: boolean;
   auto_progress_error: string | null;
+}
+
+export interface UserInfo {
+  id: number;
+  name: string;
+  anime_statistics?: {
+    mean_score: number;
+    num_days_watched: number;
+    num_episodes: number;
+    num_items_completed: number;
+  };
 }

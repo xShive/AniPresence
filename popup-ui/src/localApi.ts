@@ -1,4 +1,4 @@
-import type { Anime, LiveStatus } from "./types";
+import type { Anime, Manga, LiveStatus, UserInfo } from "./types";
 
 const LOCAL_URL = "http://127.0.0.1:5001";
 
@@ -17,12 +17,32 @@ export async function loadStatus(): Promise<LiveStatus> {
 export async function loadAnimeList(): Promise<Anime[] | null> {
   const animeResp = await localFetch("/mal/me/animelist");
   if (!animeResp.ok) {
-    const errorData: { error?: string } | null = await animeResp.json().catch(() => null);
-    throw new Error(errorData?.error || `${animeResp.status} ${animeResp.statusText}`);
+    const errorData: { error?: string } | null = await animeResp
+      .json()
+      .catch(() => null);
+    throw new Error(
+      errorData?.error || `${animeResp.status} ${animeResp.statusText}`,
+    );
   }
 
   const animeData: Anime[] | null = await animeResp.json();
   return animeData;
+}
+
+export async function loadMangaList(): Promise<Manga[] | null> {
+  const mangaResp = await localFetch("/mal/me/mangalist");
+
+  if (!mangaResp.ok) {
+    const errorData: { error?: string } | null = await mangaResp
+      .json()
+      .catch(() => null);
+    throw new Error(
+      errorData?.error || `${mangaResp.status} ${mangaResp.statusText}`,
+    );
+  }
+
+  const mangaData: Manga[] | null = await mangaResp.json();
+  return mangaData;
 }
 
 export async function clearAutoProgressError() {
@@ -38,6 +58,22 @@ export async function clearAutoProgressError() {
   } catch (error: unknown) {
     console.error("Couldn't clear the stored error: ", error);
   }
+}
+
+export async function loadAccount(): Promise<UserInfo | null> {
+  const resp = await localFetch("/mal/me");
+
+  if (!resp.ok) {
+    const errorData: { error?: string } | null =
+      await resp.json().catch(() => null);
+
+    throw new Error(
+      errorData?.error || `${resp.status} ${resp.statusText}`,
+    );
+  }
+
+  const accountData: UserInfo | null = await resp.json();
+  return accountData;
 }
 
 export async function localFetch(

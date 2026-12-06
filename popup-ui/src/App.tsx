@@ -2,13 +2,19 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import NowWatching from "./components/NowWatching";
 import TopBar from "./components/TopBar";
-import { loadStatus, clearAutoProgressError, loadAnimeList } from "./localApi";
+import {
+  loadStatus,
+  clearAutoProgressError,
+  loadAnimeList,
+  loadMangaList,
+} from "./localApi";
 import ErrorDialog from "./components/ErrorDialog";
 import PosterGrid from "./components/PosterGrid";
 import StatusFilter from "./components/StatusFilter";
 import ModeSwitch from "./components/ModeSwitch";
+import Footer from "./components/Footer";
 
-import type { Anime, LiveStatus } from "./types";
+import type { Anime, Manga, LiveStatus } from "./types";
 
 const idleStatus: LiveStatus = {
   is_watching: false,
@@ -25,10 +31,12 @@ const idleStatus: LiveStatus = {
 function App() {
   const [isDark, setIsDark] = useState(false);
   const [status, setStatus] = useState(idleStatus);
-  const [statusError, setStatusError] = useState("");
   const [fullAnimeList, setFullAnimeList] = useState<Anime[]>([]);
+  const [fullMangaList, setFullMangaList] = useState<Manga[]>([]);
   const [selectedStatus, setSelectedStatus] = useState("watching");
   const [isManga, setIsManga] = useState(false);
+  const [statusError, setStatusError] = useState("");
+  const [taskMessage, setTaskMessage] = useState("");
 
   useEffect(() => {
     async function loadTheme() {
@@ -39,19 +47,17 @@ function App() {
   }, []);
 
   useEffect(() => {
-    async function showCachedStatus() {
-      await showCachedAnimeList();
-      const saved = await chrome.storage.local.get<{ lastStatus?: LiveStatus }>(
-        "lastStatus",
-      );
+    async function loadInitialData() {
+      await loadCachedData();
 
-      if (saved.lastStatus) {
-        setStatus(saved.lastStatus);
-      }
-      await refreshStatus();
+      setTaskMessage("")
+
+      refreshStatus();
       refreshAnimeList();
+      refreshMangaList();
     }
-    showCachedStatus();
+
+    loadInitialData();
   }, []);
 
   async function toggleTheme() {
@@ -59,12 +65,23 @@ function App() {
     await chrome.storage.local.set({ theme: !isDark ? "dark" : "light" });
   }
 
-  async function showCachedAnimeList() {
+  async function loadCachedData() {
     const cached = await chrome.storage.local.get<{
+      lastStatus?: LiveStatus;
       animeList?: Anime[] | null;
-    }>("animeList");
+      mangaList?: Manga[] | null;
+    }>(["lastStatus", "animeList", "mangaList"]);
+
+    if (cached.lastStatus) {
+      setStatus(cached.lastStatus);
+    }
+
     if (cached.animeList) {
       setFullAnimeList(cached.animeList);
+    }
+
+    if (cached.mangaList) {
+      setFullMangaList(cached.mangaList);
     }
   }
 
@@ -73,6 +90,16 @@ function App() {
       const animeData = await loadAnimeList();
       setFullAnimeList(animeData || []);
       chrome.storage.local.set({ animeList: animeData });
+    } catch (error: unknown) {
+      setStatusError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function refreshMangaList() {
+    try {
+      const mangaData = await loadMangaList();
+      setFullMangaList(mangaData || []);
+      chrome.storage.local.set({ mangaList: mangaData });
     } catch (error: unknown) {
       setStatusError(error instanceof Error ? error.message : String(error));
     }
@@ -95,6 +122,20 @@ function App() {
   }
 
   function toggleMode() {
+    if (isManga) {
+      if (selectedStatus === "reading") {
+        setSelectedStatus("watching");
+      } else if (selectedStatus === "plan_to_read") {
+        setSelectedStatus("plan_to_watch");
+      }
+    } else {
+      if (selectedStatus === "watching") {
+        setSelectedStatus("reading");
+      } else if (selectedStatus === "plan_to_watch") {
+        setSelectedStatus("plan_to_read");
+      }
+    }
+
     setIsManga(!isManga);
   }
 
@@ -107,15 +148,19 @@ function App() {
           <StatusFilter
             selectedStatus={selectedStatus}
             onSelectStatus={setSelectedStatus}
+            isManga={isManga}
           />
           <ModeSwitch isManga={isManga} onToggleMode={toggleMode} />
         </div>
 
         <PosterGrid
           fullAnimeList={fullAnimeList}
+          fullMangaList={fullMangaList}
           selectedStatus={selectedStatus}
+          isManga={isManga}
         />
       </section>
+      <Footer taskMessage={taskMessage} />
       {statusError && (
         <ErrorDialog message={statusError} onClose={() => setStatusError("")} />
       )}
