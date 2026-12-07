@@ -4,14 +4,14 @@ const LOCAL_URL = "http://127.0.0.1:5001";
 
 let localToken: string | null = null;
 
-export async function loadStatus(): Promise<LiveStatus> {
+export async function loadPresenceStatus(): Promise<LiveStatus> {
   const resp = await localFetch("/status");
   if (!resp.ok) {
     const data = await resp.json().catch(() => null);
     throw new Error(data?.error || `${resp.status} ${resp.statusText}`);
   }
-  const status: LiveStatus = await resp.json();
-  return status;
+  const presenceStatus: LiveStatus = await resp.json();
+  return presenceStatus;
 }
 
 export async function loadAnimeList(): Promise<Anime[] | null> {
@@ -60,6 +60,11 @@ export async function clearAutoProgressError() {
   }
 }
 
+/**
+ * Fetches the connected MAL profile.
+ * @returns The MAL profile, or `null` if no account is connected.
+ * @throws If the request fails or the response cannot be parsed.
+ */
 export async function loadAccount(): Promise<UserInfo | null> {
   const resp = await localFetch("/mal/me");
 
@@ -74,6 +79,24 @@ export async function loadAccount(): Promise<UserInfo | null> {
 
   const accountData: UserInfo | null = await resp.json();
   return accountData;
+}
+
+export async function startMalLogin() {
+  const resp = await localFetch("/mal/login");
+
+  if (resp.status !== 204) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(data?.error || `${resp.status} ${resp.statusText}`);
+  }
+}
+
+export async function logoutMal() {
+  const resp = await localFetch("/mal/logout", { method: "POST" });
+
+  if (resp.status !== 204) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(data?.error || `${resp.status} ${resp.statusText}`);
+  }
 }
 
 export async function localFetch(

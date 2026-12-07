@@ -1,6 +1,7 @@
 export default function TopBar(props: {
   onToggleTheme: () => void;
   isDark: boolean;
+  onOpenAccount: () => void;
 }) {
   return (
     <header className="topbar">
@@ -16,7 +17,10 @@ export default function TopBar(props: {
         >
           {props.isDark ? "light_mode" : "dark_mode"}
         </button>
-        <button className="icon-btn account-btn material-symbols-outlined">
+        <button
+          className="icon-btn account-btn material-symbols-outlined"
+          onClick={props.onOpenAccount}
+        >
           account_circle
         </button>
         <button className="icon-btn settings-btn material-symbols-outlined">

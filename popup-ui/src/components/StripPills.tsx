@@ -2,21 +2,23 @@ import type { Anime, LiveStatus } from "../types";
 import { findAnimeByTitle } from "../animeHelpers";
 
 export default function StripPills(props: {
-  status: LiveStatus;
+  presenceStatus: LiveStatus;
   fullAnimeList: Anime[];
 }) {
-  const status = props.status;
+  const presenceStatus = props.presenceStatus;
   let showMetadata = false;
   let progress = "";
   let score = "-";
   let mediaType = "";
 
-  if (status.is_watching) {
-    const match = findAnimeByTitle(status.anime_title, props.fullAnimeList);
+  if (presenceStatus.is_watching) {
+    const match = findAnimeByTitle(presenceStatus.anime_title, props.fullAnimeList);
 
     if (match) {
       showMetadata = true;
-      const epNum = status.episode_line ? status.episode_line.replace(/\D/g, "") : "";
+      const epNum = presenceStatus.episode_line
+        ? presenceStatus.episode_line.replace(/\D/g, "")
+        : "";
       progress = `${epNum || match.watched || 0} / ${match.num_episodes || "?"}`;
       score = match.mean != null ? String(match.mean) : "-";
       mediaType = match.media_type ? match.media_type.toUpperCase() : "-";

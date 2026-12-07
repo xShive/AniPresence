@@ -1,22 +1,26 @@
 import { useState, useEffect } from "react";
 import "./App.css";
-import NowWatching from "./components/NowWatching";
+import WatchingStrip from "./components/WatchingStrip";
 import TopBar from "./components/TopBar";
 import {
-  loadStatus,
+  loadPresenceStatus,
   clearAutoProgressError,
   loadAnimeList,
   loadMangaList,
+  loadAccount,
+  startMalLogin,
+  logoutMal,
 } from "./localApi";
 import ErrorDialog from "./components/ErrorDialog";
 import PosterGrid from "./components/PosterGrid";
 import StatusFilter from "./components/StatusFilter";
 import ModeSwitch from "./components/ModeSwitch";
 import Footer from "./components/Footer";
+import AccountDialog from "./components/AccountDialog";
 
-import type { Anime, Manga, LiveStatus } from "./types";
+import type { Anime, Manga, LiveStatus, UserInfo } from "./types";
 
-const idleStatus: LiveStatus = {
+const idlePresenceStatus: LiveStatus = {
   is_watching: false,
   is_paused: false,
   title_number: null,
@@ -30,12 +34,13 @@ const idleStatus: LiveStatus = {
 };
 function App() {
   const [isDark, setIsDark] = useState(false);
-  const [status, setStatus] = useState(idleStatus);
+  const [presenceStatus, setPresenceStatus] = useState(idlePresenceStatus);
   const [fullAnimeList, setFullAnimeList] = useState<Anime[]>([]);
   const [fullMangaList, setFullMangaList] = useState<Manga[]>([]);
   const [selectedStatus, setSelectedStatus] = useState("watching");
-  const [isManga, setIsManga] = useState(false);
-  const [statusError, setStatusError] = useState("");
+  const [userInfo, setUserInfo] = useState<UserInfo | null | undefined>(undefined);
+  const [accountDialog, setAccountDialog] = useState<"closed" | "open" | "closing">("closed"); const [isManga, setIsManga] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [taskMessage, setTaskMessage] = useState("");
 
   useEffect(() => {
@@ -48,13 +53,20 @@ function App() {
 
   useEffect(() => {
     async function loadInitialData() {
-      await loadCachedData();
+      await loadCachedData()
+      refreshPresenceStatus();
 
-      setTaskMessage("")
+      setTaskMessage("Loading account...");
+      const account = await refreshAccount();
 
-      refreshStatus();
-      refreshAnimeList();
-      refreshMangaList();
+      if (account) {
+        setTaskMessage("Fetching lists...");
+        await Promise.all([refreshAnimeList(), refreshMangaList()]);
+      } else if (account === null) {
+        setAccountDialog("open");
+      }
+      // else undefined -> error handled by refreshAccount itself
+      setTaskMessage("");
     }
 
     loadInitialData();
@@ -73,7 +85,7 @@ function App() {
     }>(["lastStatus", "animeList", "mangaList"]);
 
     if (cached.lastStatus) {
-      setStatus(cached.lastStatus);
+      setPresenceStatus(cached.lastStatus);
     }
 
     if (cached.animeList) {
@@ -85,13 +97,48 @@ function App() {
     }
   }
 
+  /**
+   * Stores the fetched MAL profile in React state.
+   * @returns The MAL profile, or `null` if no account is connected, or
+   * `undefined` if the request failed and an error message was set
+   */
+  async function refreshAccount() {
+    try {
+      const account = await loadAccount();
+      setUserInfo(account);
+      return account; // setter changes it for next call to app() we need it in this call
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function connectMal() {
+    try {
+      await startMalLogin();
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function disconnectMal() {
+    try {
+      await logoutMal();
+      setUserInfo(null);
+      setFullAnimeList([]);
+      setFullMangaList([]);
+      await chrome.storage.local.remove(["animeList", "mangaList"]);
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   async function refreshAnimeList() {
     try {
       const animeData = await loadAnimeList();
       setFullAnimeList(animeData || []);
       chrome.storage.local.set({ animeList: animeData });
     } catch (error: unknown) {
-      setStatusError(error instanceof Error ? error.message : String(error));
+      setErrorMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -101,23 +148,23 @@ function App() {
       setFullMangaList(mangaData || []);
       chrome.storage.local.set({ mangaList: mangaData });
     } catch (error: unknown) {
-      setStatusError(error instanceof Error ? error.message : String(error));
+      setErrorMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
-  async function refreshStatus() {
+  async function refreshPresenceStatus() {
     try {
-      const newStatus = await loadStatus();
-      setStatus(newStatus);
-      if (newStatus.auto_progress_error) {
-        setStatusError(newStatus.auto_progress_error);
+      const newPresenceStatus = await loadPresenceStatus();
+      setPresenceStatus(newPresenceStatus);
+      if (newPresenceStatus.auto_progress_error) {
+        setErrorMessage(newPresenceStatus.auto_progress_error);
         await clearAutoProgressError();
       } else {
-        setStatusError("");
+        setErrorMessage("");
       }
-      chrome.storage.local.set({ lastStatus: newStatus });
+      chrome.storage.local.set({ lastStatus: newPresenceStatus });
     } catch (error: unknown) {
-      setStatusError(error instanceof Error ? error.message : String(error));
+      setErrorMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -141,8 +188,8 @@ function App() {
 
   return (
     <main className={isDark ? "popup dark" : "popup"}>
-      <TopBar onToggleTheme={toggleTheme} isDark={isDark} />
-      <NowWatching status={status} fullAnimeList={fullAnimeList} />
+      <TopBar onToggleTheme={toggleTheme} isDark={isDark} onOpenAccount={() => setAccountDialog("open")} />
+      <WatchingStrip presenceStatus={presenceStatus} fullAnimeList={fullAnimeList} />
       <section className="panel">
         <div className="controls">
           <StatusFilter
@@ -161,8 +208,18 @@ function App() {
         />
       </section>
       <Footer taskMessage={taskMessage} />
-      {statusError && (
-        <ErrorDialog message={statusError} onClose={() => setStatusError("")} />
+      {accountDialog !== "closed" && (
+        <AccountDialog
+          userInfo={userInfo}
+          isClosing={accountDialog === "closing"}
+          onClose={() => setAccountDialog("closing")}
+          onClosed={() => setAccountDialog("closed")}
+          onConnect={connectMal}
+          onDisconnect={disconnectMal}
+        />
+      )}
+      {errorMessage && (
+        <ErrorDialog message={errorMessage} onClose={() => setErrorMessage("")} />
       )}
     </main>
   );
