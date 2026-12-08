@@ -8,8 +8,11 @@ import {
   loadAnimeList,
   loadMangaList,
   loadAccount,
+  loadAvailableUpdate,
+  setAutoProgress,
   startMalLogin,
   logoutMal,
+  toggleGhostMode,
 } from "./localApi";
 import ErrorDialog from "./components/ErrorDialog";
 import PosterGrid from "./components/PosterGrid";
@@ -17,6 +20,7 @@ import StatusFilter from "./components/StatusFilter";
 import ModeSwitch from "./components/ModeSwitch";
 import Footer from "./components/Footer";
 import AccountDialog from "./components/AccountDialog";
+import SettingsDialog from "./components/SettingsDialog";
 
 import type { Anime, Manga, LiveStatus, UserInfo } from "./types";
 
@@ -37,9 +41,15 @@ function App() {
   const [presenceStatus, setPresenceStatus] = useState(idlePresenceStatus);
   const [fullAnimeList, setFullAnimeList] = useState<Anime[]>([]);
   const [fullMangaList, setFullMangaList] = useState<Manga[]>([]);
+  const [isManga, setIsManga] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("watching");
   const [userInfo, setUserInfo] = useState<UserInfo | null | undefined>(undefined);
-  const [accountDialog, setAccountDialog] = useState<"closed" | "open" | "closing">("closed"); const [isManga, setIsManga] = useState(false);
+  const [accountDialog, setAccountDialog] = useState<"closed" | "open" | "closing">("closed");
+  const [settingsDialog, setSettingsDialog] = useState<"closed" | "open" | "closing">("closed");
+  const [update, setUpdate] = useState<{ label: string; url: string | null }>({
+    label: "Checking...",
+    url: null,
+  });
   const [errorMessage, setErrorMessage] = useState("");
   const [taskMessage, setTaskMessage] = useState("");
 
@@ -170,6 +180,43 @@ function App() {
     }
   }
 
+  async function openSettings() {
+    setSettingsDialog("open");
+    setUpdate({ label: "Checking...", url: null });
+
+    try {
+      await refreshPresenceStatus();
+      const { latest_version, download_url } = await loadAvailableUpdate();
+      setUpdate({
+        label: latest_version ? `Download ${latest_version}` : "Up to date",
+        url: download_url,
+      });
+    } catch (error: unknown) {
+      setUpdate({ label: "Check failed", url: null });
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function toggleGhost() {
+    try {
+      const ghostMode = await toggleGhostMode();
+      setPresenceStatus((previous) => ({ ...previous, ghost_mode: ghostMode }));
+    } catch (error: unknown) {
+      // two options: 1. ghost toggled but no rpc clear 2. couldnt reach app
+      await refreshPresenceStatus();  // this asks for the status so that you know whether it was 1 or 2 and also sets it
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function toggleAutoProgress() {
+    try {
+      const enabled = await setAutoProgress(!presenceStatus.auto_progress);
+      setPresenceStatus((previous) => ({ ...previous, auto_progress: enabled }));
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   function toggleMode() {
     if (isManga) {
       if (selectedStatus === "reading") {
@@ -190,7 +237,12 @@ function App() {
 
   return (
     <main className={isDark ? "popup dark" : "popup"}>
-      <TopBar onToggleTheme={toggleTheme} isDark={isDark} onOpenAccount={() => setAccountDialog("open")} />
+      <TopBar
+        onToggleTheme={toggleTheme}
+        isDark={isDark}
+        onOpenAccount={() => setAccountDialog("open")}
+        onOpenSettings={openSettings}
+      />
       <WatchingStrip presenceStatus={presenceStatus} fullAnimeList={fullAnimeList} />
       <section className="panel">
         <div className="controls">
@@ -218,6 +270,19 @@ function App() {
           onClosed={() => setAccountDialog("closed")}
           onConnect={connectMal}
           onDisconnect={disconnectMal}
+        />
+      )}
+      {settingsDialog !== "closed" && (
+        <SettingsDialog
+          ghostMode={presenceStatus.ghost_mode}
+          autoProgress={presenceStatus.auto_progress}
+          isClosing={settingsDialog === "closing"}
+          updateLabel={update.label}
+          downloadUrl={update.url}
+          onClose={() => setSettingsDialog("closing")}
+          onClosed={() => setSettingsDialog("closed")}
+          onToggleGhost={toggleGhost}
+          onToggleAutoProgress={toggleAutoProgress}
         />
       )}
       {errorMessage && (

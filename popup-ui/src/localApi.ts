@@ -44,6 +44,27 @@ export async function setAutoProgress(enabled: boolean): Promise<boolean> {
 }
 
 /**
+ * Checks whether a newer release is available.
+ * @returns The latest version and download URL, or null fields when up to date.
+ * @throws If the request fails or the response cannot be parsed.
+ */
+export async function loadAvailableUpdate(): Promise<{
+  latest_version: string | null;
+  download_url: string | null;
+}> {
+  const resp = await localFetch("/update");
+
+  if (!resp.ok) {
+    const errorData: { error?: string } | null = await resp.json().catch(() => null);
+    throw new Error(errorData?.error || `${resp.status} ${resp.statusText}`);
+  }
+
+  const update: { latest_version: string | null; download_url: string | null } =
+    await resp.json();
+  return update;
+}
+
+/**
  * Fetches the current playback, Discord presence, and auto-progress status.
  * @returns The live watching status.
  * @throws If the request fails or the response cannot be parsed.

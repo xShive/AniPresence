@@ -2,6 +2,7 @@ export default function TopBar(props: {
   onToggleTheme: () => void;
   isDark: boolean;
   onOpenAccount: () => void;
+  onOpenSettings: () => void;
 }) {
   return (
     <header className="topbar">
@@ -23,7 +24,10 @@ export default function TopBar(props: {
         >
           account_circle
         </button>
-        <button className="icon-btn settings-btn material-symbols-outlined">
+        <button
+          className="icon-btn settings-btn material-symbols-outlined"
+          onClick={props.onOpenSettings}
+        >
           settings
         </button>
       </div>
