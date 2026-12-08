@@ -158,7 +158,9 @@ function App() {
       setPresenceStatus(newPresenceStatus);
       if (newPresenceStatus.auto_progress_error) {
         setErrorMessage(newPresenceStatus.auto_progress_error);
-        await clearAutoProgressError();
+        await clearAutoProgressError().catch((error: unknown) => {
+          console.error("Couldn't clear the stored error: ", error);
+        });
       } else {
         setErrorMessage("");
       }
